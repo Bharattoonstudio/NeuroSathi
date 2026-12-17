@@ -28,6 +28,10 @@
   .plans-row{display:flex;flex-direction:column;gap:10px}
   .plan-card{background:#fff;border:1.5px solid #f2e4d6;border-radius:14px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
   .plan-card.featured{border-color:#ff8a5c}
+  .custom-amount{background:#fff;border:1.5px solid #f2e4d6;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+  .custom-amount label{display:block;font-weight:700;font-size:.9rem;margin-bottom:8px}
+  .custom-amount input{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-family:inherit;font-size:1rem;box-sizing:border-box}
+  .custom-amount .desc{font-size:.78rem;color:#7b8194;margin-top:6px}
   .plan-card .name{font-weight:700;font-size:.95rem}
   .plan-card .desc{font-size:.78rem;color:#7b8194;margin-top:2px}
   .plan-card .price{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.15rem;white-space:nowrap;margin-left:14px}
@@ -51,6 +55,12 @@
 <div class="wrap">
   <div class="usage-card" id="usageCard">
     <div class="plan-tag">Loading…</div>
+  </div>
+
+  <div class="custom-amount">
+    <label for="customAmount">Pay more (optional)</label>
+    <input type="number" id="customAmount" min="1" step="1" inputmode="numeric" placeholder="Enter any amount in ₹ (at least the plan price)">
+    <div class="desc">Leave blank to pay the plan price. Your plan length stays the same.</div>
   </div>
 
   <div class="section-title">Sarathi</div>
@@ -165,6 +175,13 @@ async function loadPayments(){
   }
 }
 
+// Builds the order request. A blank field means the plan price; otherwise the server checks the amount.
+function buildOrderBody(plan){
+  const raw = document.getElementById('customAmount').value.trim();
+  if (!raw) return { plan };
+  return { plan, amount: Number(raw) };
+}
+
 async function buyPlan(plan){
   const statusEl = document.getElementById('statusMsg');
   statusEl.textContent = '';
@@ -174,7 +191,7 @@ async function buyPlan(plan){
     const orderRes = await fetch(`${NS_URL}/functions/v1/create-sarathi-order`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
-      body: JSON.stringify({ plan }),
+      body: JSON.stringify(buildOrderBody(plan)),
     });
     const orderData = await orderRes.json();
     if (!orderRes.ok || !orderData.orderId) {

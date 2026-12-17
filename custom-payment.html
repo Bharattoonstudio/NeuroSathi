@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<title>Custom Payment — NeuroSarathi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',sans-serif;background:#fffaf5;color:#0e1524;min-height:100vh}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:600}
+  .topbar{background:#0e1524;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10}
+  .topbar .brand{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.1rem}
+  .topbar a{color:#fff;text-decoration:none;font-size:.85rem;border:1px solid rgba(255,255,255,.3);padding:6px 14px;border-radius:50px}
+  .wrap{max-width:640px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1.5px solid #f2e4d6;border-radius:16px;padding:20px;margin-bottom:16px}
+  .card h2{font-size:1.1rem;margin-bottom:4px}
+  .card .sub{font-size:.85rem;color:#7b8194;margin-bottom:16px}
+  label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 6px}
+  input,textarea{width:100%;padding:11px 13px;border:1px solid #ddd;border-radius:10px;font-family:inherit;font-size:.95rem;box-sizing:border-box}
+  textarea{min-height:70px;resize:vertical}
+  .hint{font-size:.75rem;color:#7b8194;margin-top:4px}
+  .btn{width:100%;margin-top:18px;background:linear-gradient(135deg,#ff8a5c,#ffb083);color:#fff;border:none;border-radius:50px;padding:13px;font-family:inherit;font-size:.95rem;font-weight:800;cursor:pointer}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .status-msg{margin-top:12px;font-size:.88rem;color:#c0392b;min-height:1em}
+  .status-msg.success-msg{color:#2a7b47}
+  .pay-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f5ece2;font-size:.9rem}
+  .pay-row:last-child{border-bottom:none}
+  .pay-row .meta{font-size:.78rem;color:#7b8194}
+  .pay-row button{background:none;border:1px solid #ff8a5c;color:#ff8a5c;border-radius:50px;padding:6px 14px;font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .empty{font-size:.88rem;color:#7b8194;text-align:center;padding:12px 0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Custom Payment</div>
+  <a href="/sarathi-billing.html">← Sarathi Plans</a>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Make a payment</h2>
+    <div class="sub">Pay any amount, from ₹50 upward. This is a payment only and does not change your plan. You will receive an invoice.</div>
+
+    <label for="cpName">Full name</label>
+    <input type="text" id="cpName" maxlength="100" autocomplete="name">
+
+    <label for="cpAddress">Address</label>
+    <textarea id="cpAddress" maxlength="300" autocomplete="street-address"></textarea>
+    <div class="hint">Printed on your invoice.</div>
+
+    <label for="cpMobile">Mobile number</label>
+    <input type="tel" id="cpMobile" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="10-digit mobile number">
+
+    <label for="cpEmail">Email (optional)</label>
+    <input type="email" id="cpEmail" maxlength="254" autocomplete="email">
+
+    <label for="cpAmount">Amount (₹)</label>
+    <input type="number" id="cpAmount" min="50" step="1" inputmode="numeric" placeholder="At least 50">
+
+    <button class="btn" id="cpPayBtn" onclick="startCustomPayment()">Pay now</button>
+    <div class="status-msg" id="cpStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>My payments and invoices</h2>
+    <div class="sub">Each payment has an invoice you can print or save as PDF.</div>
+    <div id="cpList"><div class="empty">Loading…</div></div>
+  </div>
+</div>
+
+<script>
+const NS_URL = 'https://qvuenvngwgcknawfsnxl.supabase.co';
+const NS_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF2dWVudm5nd2dja25hd2ZzbnhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3MzI1OTksImV4cCI6MjA5ODMwODU5OX0.MZgac469tvi9Xq9gyaRbHDc9t88Ww9dN8ldZ8JvKGVI';
+let sb = null;
+let currentUserId = null;
+
+(async function init(){
+  sb = window.supabase.createClient(NS_URL, NS_KEY);
+  const { data: userData } = await sb.auth.getUser();
+  if (!userData || !userData.user) {
+    window.location.href = '/enterportal.html?redirect=custom-payment.html';
+    return;
+  }
+  currentUserId = userData.user.id;
+  const email = userData.user.email;
+  if (email && !document.getElementById('cpEmail').value) document.getElementById('cpEmail').value = email;
+  await loadPayments();
+})();
+
+function esc(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function formatRupees(paise){
+  return '₹' + (Number(paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatIST(iso){
+  return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) + ' IST';
+}
+
+function methodLine(row){
+  const d = row.payment_detail || {};
+  if (row.payment_method === 'UPI') return 'UPI' + (d.vpa ? ' (' + d.vpa + ')' : '');
+  if (row.payment_method === 'Card') return 'Card' + (d.network ? ' — ' + d.network : '') + (d.type ? ' ' + d.type : '') + (d.last4 ? ' ending ' + d.last4 : '');
+  if (row.payment_method === 'Net banking') return 'Net banking' + (d.bank ? ' (' + d.bank + ')' : '');
+  if (row.payment_method === 'Wallet') return 'Wallet' + (d.wallet ? ' (' + d.wallet + ')' : '');
+  return row.payment_method || 'Unknown';
+}
+
+// ---- Payment ----
+
+function readForm(){
+  return {
+    name: document.getElementById('cpName').value.trim(),
+    address: document.getElementById('cpAddress').value.trim(),
+    mobile: document.getElementById('cpMobile').value.trim(),
+    email: document.getElementById('cpEmail').value.trim(),
+    amount: document.getElementById('cpAmount').value.trim(),
+  };
+}
+
+async function startCustomPayment(){
+  const statusEl = document.getElementById('cpStatus');
+  const btn = document.getElementById('cpPayBtn');
+  statusEl.className = 'status-msg';
+  statusEl.textContent = '';
+
+  const f = readForm();
+  if (f.name.length < 2) return showError('Enter your full name.');
+  if (f.address.length < 5) return showError('Enter your address.');
+  if (!/^[6-9]\d{9}$/.test(f.mobile.replace(/[\s-]/g, '').replace(/^\+?91/, ''))) return showError('Enter a valid 10-digit mobile number.');
+  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return showError('Enter a valid email address.');
+  const amount = Number(f.amount);
+  if (!Number.isInteger(amount) || amount < 50) return showError('Enter a whole amount of at least ₹50.');
+
+  btn.disabled = true;
+  btn.textContent = 'Preparing payment…';
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    const orderRes = await fetch(`${NS_URL}/functions/v1/create-custom-payment-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
+      body: JSON.stringify({ amount, customer_name: f.name, customer_address: f.address, customer_mobile: f.mobile, customer_email: f.email }),
+    });
+    const orderData = await orderRes.json();
+    if (!orderRes.ok || !orderData.orderId) {
+      showError(orderData.error || 'Could not start payment.');
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: orderData.keyId,
+      amount: orderData.amount,
+      currency: 'INR',
+      name: 'NeuroSarathi',
+      description: 'Custom payment',
+      order_id: orderData.orderId,
+      prefill: orderData.prefill,
+      handler: async function(response){
+        statusEl.className = 'status-msg';
+        statusEl.textContent = 'Payment received. Creating your invoice…';
+        try{
+          const verifyRes = await fetch(`${NS_URL}/functions/v1/verify-custom-payment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.access_token}` },
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+          if (!verifyRes.ok || !verifyData.success) {
+            showError(verifyData.error || 'Payment received but could not be confirmed. Contact support with payment ID: ' + response.razorpay_payment_id);
+            return;
+          }
+          statusEl.className = 'status-msg success-msg';
+          statusEl.textContent = '✓ Payment successful. Invoice ' + verifyData.invoice.invoice_no + ' is ready below.';
+          document.getElementById('cpAmount').value = '';
+          await loadPayments();
+          openInvoice(verifyData.invoice);
+        }catch(err){
+          console.error('Verify custom payment error:', err);
+          showError('Payment received but something went wrong. Contact support with payment ID: ' + response.razorpay_payment_id);
+        }
+      },
+      modal: { ondismiss: function(){ resetButton(); } },
+    });
+    rzp.on('payment.failed', function(resp){
+      showError('Payment failed: ' + (resp.error?.description || 'please try again.'));
+      resetButton();
+    });
+    rzp.open();
+    resetButton();
+  }catch(err){
+    console.error('Start custom payment error:', err);
+    showError('Could not start payment. Please try again.');
+  }
+}
+
+function resetButton(){
+  const btn = document.getElementById('cpPayBtn');
+  btn.disabled = false;
+  btn.textContent = 'Pay now';
+}
+
+function showError(msg){
+  const statusEl = document.getElementById('cpStatus');
+  statusEl.className = 'status-msg';
+  statusEl.textContent = msg;
+  resetButton();
+}
+
+// ---- Payments list ----
+
+async function loadPayments(){
+  const el = document.getElementById('cpList');
+  const { data, error } = await sb.from('custom_payments').select('*').eq('user_id', currentUserId).order('paid_at', { ascending: false });
+  if (error) { el.innerHTML = '<div class="empty">Could not load payments.</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No custom payments yet.</div>'; return; }
+  window._cpRows = {};
+  el.innerHTML = data.map(r => {
+    window._cpRows[r.id] = r;
+    return `<div class="pay-row">
+      <div><strong>${formatRupees(r.amount_paise)}</strong> — ${esc(r.invoice_no)}<div class="meta">${esc(formatIST(r.paid_at))} · ${esc(methodLine(r))}</div></div>
+      <button onclick="openInvoice(window._cpRows['${esc(r.id)}'])">View invoice</button>
+    </div>`;
+  }).join('');
+}
+
+// ---- Invoice ----
+
+function invoiceHtml(r){
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Invoice ${esc(r.invoice_no)} — NeuroSarathi</title>
+  <style>
+    body{font-family:Arial,sans-serif;padding:40px;color:#0e1524;max-width:680px;margin:0 auto}
+    h1{font-size:22px;margin-bottom:2px}
+    .sub{color:#7b8194;font-size:13px;margin-bottom:24px}
+    .head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    td{padding:9px 0;border-bottom:1px solid #eee;font-size:14px;vertical-align:top}
+    td:first-child{width:38%;color:#555}
+    .total{font-size:18px;font-weight:800;margin-top:18px;text-align:right}
+    .foot{margin-top:36px;font-size:12px;color:#7b8194}
+    h3{font-size:14px;margin-top:22px;color:#0e1524}
+    @media print{button{display:none}}
+  </style></head><body>
+    <div class="head">
+      <div><h1>NeuroSarathi</h1><div class="sub">Payment invoice</div></div>
+      <div style="text-align:right;font-size:14px"><strong>Invoice no.</strong><br>${esc(r.invoice_no)}</div>
+    </div>
+    <h3>Customer</h3>
+    <table>
+      <tr><td>Name</td><td>${esc(r.customer_name)}</td></tr>
+      <tr><td>Address</td><td>${esc(r.customer_address)}</td></tr>
+      <tr><td>Mobile</td><td>${esc(r.customer_mobile)}</td></tr>
+      <tr><td>Email</td><td>${esc(r.customer_email || '—')}</td></tr>
+    </table>
+    <h3>Payment</h3>
+    <table>
+      <tr><td>Date and time</td><td>${esc(formatIST(r.paid_at))}</td></tr>
+      <tr><td>Payment method</td><td>${esc(methodLine(r))}</td></tr>
+      <tr><td>Transaction ID (Razorpay payment)</td><td>${esc(r.razorpay_payment_id)}</td></tr>
+      <tr><td>Order ID (Razorpay)</td><td>${esc(r.razorpay_order_id)}</td></tr>
+      <tr><td>Status</td><td>Paid</td></tr>
+    </table>
+    <div class="total">Total paid: ${formatRupees(r.amount_paise)}</div>
+    <div class="foot">This is a payment invoice from NeuroSarathi. It does not change any plan. For queries, contact info@neurosarathi.com.</div>
+    <p style="margin-top:20px"><button onclick="window.print()">Print / Save as PDF</button></p>
+  </body></html>`;
+}
+
+function openInvoice(r){
+  if (!r) return;
+  const win = window.open('', '_blank');
+  if (!win) { showError('Please allow pop-ups to view the invoice.'); return; }
+  win.document.open();
+  win.document.write(invoiceHtml(r));
+  win.document.close();
+}
+</script>
+</body>
+</html>

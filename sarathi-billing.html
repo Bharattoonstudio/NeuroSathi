@@ -83,6 +83,10 @@
       <div><div class="name">12 Months</div><div class="desc">₹150/month · 50% refundable, 7 days</div><button onclick="buyPlan('unlimited_12m')">Choose</button></div>
       <div class="price">₹1,799</div>
     </div>
+    <div class="plan-card featured">
+      <div><div class="name">Lifetime</div><div class="desc">Unlimited, no expiry · Non-refundable</div><button onclick="buyPlan('unlimited_lifetime')">Choose</button></div>
+      <div class="price">₹25,000</div>
+    </div>
   </div>
 
   <div class="status-msg" id="statusMsg"></div>
@@ -102,6 +106,7 @@ let currentUserId = null;
 const PLAN_LABELS = {
   sarathi_1m: 'Sarathi — 1 Month', sarathi_6m: 'Sarathi — 6 Months', sarathi_12m: 'Sarathi — 12 Months',
   unlimited_1m: 'Unlimited — 1 Month', unlimited_6m: 'Unlimited — 6 Months', unlimited_12m: 'Unlimited — 12 Months',
+  unlimited_lifetime: 'Unlimited — Lifetime',
 };
 
 (async function init(){

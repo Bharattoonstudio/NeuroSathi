@@ -2,7 +2,7 @@
 // Deploy: supabase functions deploy create-custom-payment-order
 // Requires env vars RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY
 //
-// Custom payment: any amount from Rs 50 upward, no plan or access change.
+// Custom payment: any amount from Rs 50 up to Rs 50,000, no plan or access change.
 // Body: { amount (rupees, whole number), customer_name, customer_address, customer_mobile, customer_email? }
 // The customer details are stored on the Razorpay order (server-created), so the verify step can trust them.
 

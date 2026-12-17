@@ -48,7 +48,7 @@
 <div class="wrap">
   <div class="card">
     <h2>Make a payment</h2>
-    <div class="sub">Pay any amount, from ₹50 upward. This is a payment only and does not change your plan. You will receive an invoice.</div>
+    <div class="sub">Pay any amount, from ₹50 to ₹50,000. This is a payment only and does not change your plan. You will receive an invoice.</div>
 
     <label for="cpName">Full name</label>
     <input type="text" id="cpName" maxlength="100" autocomplete="name">
@@ -64,7 +64,7 @@
     <input type="email" id="cpEmail" maxlength="254" autocomplete="email">
 
     <label for="cpAmount">Amount (₹)</label>
-    <input type="number" id="cpAmount" min="50" step="1" inputmode="numeric" placeholder="At least 50">
+    <input type="number" id="cpAmount" min="50" max="50000" step="1" inputmode="numeric" placeholder="₹50 to ₹50,000">
 
     <button class="btn" id="cpPayBtn" onclick="startCustomPayment()">Pay now</button>
     <div class="status-msg" id="cpStatus"></div>
@@ -141,7 +141,7 @@ async function startCustomPayment(){
   if (!/^[6-9]\d{9}$/.test(f.mobile.replace(/[\s-]/g, '').replace(/^\+?91/, ''))) return showError('Enter a valid 10-digit mobile number.');
   if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return showError('Enter a valid email address.');
   const amount = Number(f.amount);
-  if (!Number.isInteger(amount) || amount < 50) return showError('Enter a whole amount of at least ₹50.');
+  if (!Number.isInteger(amount) || amount < 50 || amount > 50000) return showError('Enter a whole amount from ₹50 to ₹50,000.');
 
   btn.disabled = true;
   btn.textContent = 'Preparing payment…';

@@ -14,6 +14,7 @@ const corsHeaders = {
 };
 
 const MIN_RUPEES = 50;
+const MAX_RUPEES = 50000;
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -39,6 +40,9 @@ Deno.serve(async (req) => {
     const amountRupees = Number(body.amount);
     if (!Number.isInteger(amountRupees) || amountRupees < MIN_RUPEES) {
       return json({ error: `Enter a whole amount of at least ₹${MIN_RUPEES}` }, 400);
+    }
+    if (amountRupees > MAX_RUPEES) {
+      return json({ error: `The maximum payment is ₹${MAX_RUPEES.toLocaleString('en-IN')}` }, 400);
     }
 
     const name = String(body.customer_name || '').trim();

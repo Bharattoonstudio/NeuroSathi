@@ -274,6 +274,11 @@ function invoiceHtml(r){
       <tr><td>Order ID (Razorpay)</td><td>${esc(r.razorpay_order_id)}</td></tr>
       <tr><td>Status</td><td>Paid</td></tr>
     </table>
+    <h3>Details</h3>
+    <table>
+      <tr><td>Payment towards</td><td>NeuroSarathi</td></tr>
+      <tr><td>Amount paid</td><td>${formatRupees(r.amount_paise)}</td></tr>
+    </table>
     <div class="total">Total paid: ${formatRupees(r.amount_paise)}</div>
     <div class="foot">This is a payment invoice from NeuroSarathi. It does not change any plan. For queries, contact info@neurosarathi.com.</div>
     <p style="margin-top:20px"><button onclick="window.print()">Print / Save as PDF</button></p>
